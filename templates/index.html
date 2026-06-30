@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crop Yield Prediction | StarInfoSec</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%);
+      min-height: 100vh;
+      color: #1a1a1a;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      color: white;
+      text-align: center;
+      padding: 28px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    header h1 { font-size: 2rem; letter-spacing: 1px; }
+    header p  { opacity: .85; margin-top: 6px; font-size: .95rem; }
+
+    .page { max-width: 900px; margin: 40px auto; padding: 0 20px 60px; }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.08);
+      padding: 32px;
+      margin-bottom: 28px;
+    }
+    .card h2 {
+      font-size: 1.25rem;
+      color: #2e7d32;
+      margin-bottom: 6px;
+    }
+    .card p.subtitle {
+      color: #777;
+      font-size: .88rem;
+      margin-bottom: 24px;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+    .field label {
+      font-weight: 600;
+      font-size: .85rem;
+      color: #444;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .field label span {
+      font-weight: 400;
+      color: #999;
+      font-size: .8rem;
+    }
+    .field select,
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: .95rem;
+      background: #fafafa;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field select:focus,
+    .field input:focus {
+      outline: none;
+      border-color: #2e7d32;
+      box-shadow: 0 0 0 3px rgba(46,125,50,.12);
+      background: white;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #2e7d32, #388e3c);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 24px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn:hover  { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,125,50,.3); }
+    .btn:active { transform: translateY(0); }
+
+    .result {
+      background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+      border: 2px solid #4caf50;
+      border-radius: 14px;
+      padding: 30px;
+      text-align: center;
+      animation: fadeIn .4s ease;
+    }
+    .result .label { color: #555; font-size: .95rem; margin-bottom: 10px; }
+    .result .value { font-size: 3rem; font-weight: 700; color: #1b5e20; line-height: 1; }
+    .result .unit  { font-size: 1rem; color: #388e3c; margin-top: 8px; font-weight: 600; }
+    .result .sub   { font-size: .9rem; color: #666; margin-top: 8px; }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+    @media(max-width:600px){ .summary-row { grid-template-columns: 1fr; } }
+
+    .summary-box {
+      background: white;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      border: 1px solid #dcedc8;
+    }
+    .summary-box .s-val { font-size: 1.3rem; font-weight: 700; color: #2e7d32; }
+    .summary-box .s-lbl { font-size: .75rem; color: #888; margin-top: 4px; }
+
+    .error {
+      background: #fff3e0;
+      border: 1.5px solid #ff9800;
+      color: #e65100;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: .9rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    footer {
+      background: #1a1a1a;
+      color: #aaa;
+      text-align: center;
+      padding: 22px;
+      font-size: .85rem;
+    }
+    footer strong { color: white; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌾 Crop Yield Prediction</h1>
+  <p>StarInfoSec Internship Project</p>
+</header>
+
+<div class="page">
+
+  <!-- PREDICTION FORM -->
+  <div class="card">
+    <h2>Enter Crop & Environment Details</h2>
+    <p class="subtitle">Fill in all the fields below and click Predict to get the estimated crop yield</p>
+
+    {% if error %}
+    <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/predict">
+      <div class="grid">
+
+        <div class="field">
+          <label>🌍 Country</label>
+          <select name="area" required>
+            <option value="" disabled {% if not selected_area %}selected{% endif %}>-- Select Country --</option>
+            {% for a in areas %}
+            <option value="{{ a }}" {% if selected_area == a %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>🌱 Crop Type</label>
+          <select name="item" required>
+            <option value="" disabled {% if not selected_item %}selected{% endif %}>-- Select Crop --</option>
+            {% for i in items %}
+            <option value="{{ i }}" {% if selected_item == i %}selected{% endif %}>{{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>🌧️ Annual Rainfall <span>(mm per year)</span></label>
+          <input type="number" name="rainfall" step="0.1" min="0"
+                 placeholder="e.g. 1200"
+                 value="{{ selected_rainfall or '' }}" required />
+        </div>
+
+        <div class="field">
+          <label>🧪 Pesticides Used <span>(tonnes)</span></label>
+          <input type="number" name="pesticides" step="0.1" min="0"
+                 placeholder="e.g. 121"
+                 value="{{ selected_pesticide or '' }}" required />
+        </div>
+
+        <div class="field">
+          <label>🌡️ Average Temperature <span>(°C)</span></label>
+          <input type="number" name="avg_temp" step="0.01"
+                 placeholder="e.g. 16.37"
+                 value="{{ selected_temp or '' }}" required />
+        </div>
+
+      </div>
+
+      <button type="submit" class="btn">🔍 Predict Crop Yield</button>
+    </form>
+  </div>
+
+  <!-- RESULT SECTION — only shown after prediction -->
+  {% if prediction %}
+  <div class="result">
+    <div class="label">
+      Predicted yield for <strong>{{ selected_item }}</strong> in <strong>{{ selected_area }}</strong>
+    </div>
+    <div class="value">{{ "{:,.0f}".format(prediction) }}</div>
+    <div class="unit">hg / ha &nbsp;(hectograms per hectare)</div>
+    <div class="sub">That is approximately <strong>{{ tonnes }} tonnes per hectare</strong></div>
+
+    <div class="summary-row">
+      <div class="summary-box">
+        <div class="s-val">{{ selected_rainfall }} mm</div>
+        <div class="s-lbl">Rainfall Used</div>
+      </div>
+      <div class="summary-box">
+        <div class="s-val">{{ selected_pesticide }} t</div>
+        <div class="s-lbl">Pesticides Used</div>
+      </div>
+      <div class="summary-box">
+        <div class="s-val">{{ selected_temp }} °C</div>
+        <div class="s-lbl">Temperature Used</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<footer>
+  <strong>StarInfoSec</strong> &nbsp;|&nbsp; Internship Project &nbsp;|&nbsp; Crop Yield Prediction &nbsp;|&nbsp; contact@starinfosec.com
+</footer>
+
+</body>
+</html>
